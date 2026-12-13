@@ -16,9 +16,11 @@
 :root{--acc:#ffd23f;--good:#34c759;--warn:#ff9f0a;--bad:#ff453a;--chip:rgba(255,255,255,.13)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#000;color:#fff;font:16px/1.45 -apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+html{position:relative;min-height:calc(100% + env(safe-area-inset-top))}
+body{min-height:calc(100% + env(safe-area-inset-top))}
 button,label.btn{font:inherit;color:inherit;border:0;background:var(--chip);border-radius:999px;cursor:pointer}
 button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline-offset:2px}
-#app{position:fixed;inset:0;overflow:hidden;background:#000}
+#app{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;background:#000}
 #stage{position:absolute;inset:0;overflow:hidden}
 #frame{position:absolute;left:0;top:0}
 #frame video,#frame img,#frame canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
@@ -59,7 +61,7 @@ button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline
 #beauty output{text-align:right;color:#bbb;font-variant-numeric:tabular-nums;font-size:13px}
 #beauty.off label{opacity:.45}
 #bNote{font-size:12px;color:#aaa;min-height:1.3em;margin-top:2px}
-#intro,#result{position:fixed;inset:0;background:#000;z-index:5;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:auto}
+#intro,#result{position:absolute;left:0;top:0;width:100%;height:100%;background:#000;z-index:5;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:auto}
 #intro h1{font-size:36px;line-height:1.08;margin:18px 0 10px}
 #intro p{color:#c9c9c9;margin:0 0 14px;max-width:34em}
 #intro .demo{flex:1;min-height:190px;max-height:330px;margin:6px 0 22px;border-radius:18px;background:#1b1b1b}
@@ -969,17 +971,6 @@ $('#go').onclick = async () => {
 const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if (isIOS && !standalone && localStorage.getItem('cc-install-x') !== '1') $('#install').hidden = false;
-// iOS 主畫面 App（透明狀態列）回報的視窗高度會少一截，底部留黑邊：直接用整個螢幕高度
-function fitScreen() {
-  if (!standalone) return;
-  const land = innerWidth > innerHeight;
-  const full = Math.max(innerHeight, land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height));
-  for (const el of [$('#app'), $('#intro'), $('#result')]) { el.style.bottom = 'auto'; el.style.height = full + 'px'; }
-  layout();
-}
-fitScreen();
-addEventListener('resize', fitScreen);
-addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
 $('#installX').onclick = () => { $('#install').hidden = true; try { localStorage.setItem('cc-install-x', '1'); } catch (e) { } };
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
 
