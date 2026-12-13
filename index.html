@@ -969,6 +969,17 @@ $('#go').onclick = async () => {
 const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if (isIOS && !standalone && localStorage.getItem('cc-install-x') !== '1') $('#install').hidden = false;
+// iOS 主畫面 App（透明狀態列）回報的視窗高度會少一截，底部留黑邊：直接用整個螢幕高度
+function fitScreen() {
+  if (!standalone) return;
+  const land = innerWidth > innerHeight;
+  const full = Math.max(innerHeight, land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height));
+  for (const el of [$('#app'), $('#intro'), $('#result')]) { el.style.bottom = 'auto'; el.style.height = full + 'px'; }
+  layout();
+}
+fitScreen();
+addEventListener('resize', fitScreen);
+addEventListener('orientationchange', () => setTimeout(fitScreen, 300));
 $('#installX').onclick = () => { $('#install').hidden = true; try { localStorage.setItem('cc-install-x', '1'); } catch (e) { } };
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
 
