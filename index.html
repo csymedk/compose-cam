@@ -23,7 +23,8 @@ button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline
 #stage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #frame{position:relative;width:100%;height:100%}
 #frame video,#frame img,#frame canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
-#frame video.mirror{transform:scaleX(-1)}
+#frame video.mirror,#frame canvas.mirror{transform:scaleX(-1)}
+#frame .under{opacity:0}
 #badge{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:4px 12px;border-radius:999px;font-size:13px;white-space:nowrap;pointer-events:none}
 #guide{padding:10px 14px 4px;display:grid;gap:6px;min-height:82px}
 .row{display:flex;gap:10px;align-items:flex-start;font-size:15px}
@@ -35,11 +36,22 @@ button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline
 #bar .side:last-child{justify-content:flex-end}
 .round{width:48px;height:48px;display:grid;place-items:center;padding:0}
 .round svg{width:24px;height:24px}
+.round[aria-pressed=true]{background:var(--acc);color:#111}
 #auto{width:auto;padding:0 14px;font-size:13px;height:40px;white-space:nowrap}
 #auto[aria-pressed=true]{background:var(--good);color:#04210d;font-weight:600}
 #shut{width:78px;height:78px;border-radius:50%;padding:0;display:grid;place-items:center;background:conic-gradient(var(--ring,#888) calc(var(--p,0)*1%),rgba(255,255,255,.18) 0)}
 #shut i{width:62px;height:62px;border-radius:50%;background:#fff;border:3px solid #000;transition:transform .1s}
 #shut:active i{transform:scale(.9)}
+#beauty{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;background:rgba(18,18,18,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:18px;padding:12px 14px 10px;max-width:460px;margin:0 auto}
+#beauty .bh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#beauty .bh b{flex:1;font-size:15px}
+#beauty .bh button{padding:6px 12px;font-size:13px;min-height:32px}
+#bOn[aria-pressed=true]{background:var(--acc);color:#111;font-weight:600}
+#beauty label{display:grid;grid-template-columns:3em 1fr 2.4em;align-items:center;gap:10px;font-size:14px;min-height:34px}
+#beauty input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+#beauty output{text-align:right;color:#bbb;font-variant-numeric:tabular-nums;font-size:13px}
+#beauty.off label{opacity:.45}
+#bNote{font-size:12px;color:#aaa;min-height:1.3em;margin-top:2px}
 #intro,#result{position:fixed;inset:0;background:#000;z-index:5;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 24px);overflow:auto}
 #intro h1{font-size:36px;line-height:1.08;margin:18px 0 10px}
 #intro p{color:#c9c9c9;margin:0 0 14px;max-width:34em}
@@ -61,6 +73,7 @@ button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline
 <div id="app">
   <header id="top" role="group" aria-label="構圖模式">
     <button data-mode="auto" aria-pressed="true">自動</button>
+    <button data-mode="land" aria-pressed="false">風景</button>
     <button data-mode="thirds" aria-pressed="false">三分法</button>
     <button data-mode="center" aria-pressed="false">置中</button>
     <button data-mode="full" aria-pressed="false">全身</button>
@@ -71,8 +84,18 @@ button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline
     <div id="frame">
       <video id="video" playsinline muted autoplay></video>
       <img id="still" alt="" hidden>
+      <canvas id="fx" hidden></canvas>
       <canvas id="ov"></canvas>
       <div id="badge">載入人物偵測模型中…</div>
+    </div>
+    <div id="beauty" hidden class="off" role="dialog" aria-label="美肌美顏設定">
+      <div class="bh"><b>美肌美顏</b><button id="bOn" aria-pressed="false">已關閉</button><button id="bReset">重設</button><button id="bClose" aria-label="收起美顏面板">✕</button></div>
+      <label>磨皮<input type="range" min="0" max="100" data-k="smooth"><output></output></label>
+      <label>美白<input type="range" min="0" max="100" data-k="white"><output></output></label>
+      <label>紅潤<input type="range" min="0" max="100" data-k="rosy"><output></output></label>
+      <label>大眼<input type="range" min="0" max="100" data-k="eye"><output></output></label>
+      <label>瘦臉<input type="range" min="0" max="100" data-k="slim"><output></output></label>
+      <div id="bNote"></div>
     </div>
   </main>
   <section id="guide" aria-live="polite">
@@ -87,6 +110,7 @@ button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline
     </div>
     <button id="shut" aria-label="拍照"><i></i></button>
     <div class="side">
+      <button id="bty" class="round" aria-label="美肌美顏" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
       <button id="flip" class="round" aria-label="切換前後鏡頭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2"/><path d="M20 4v4h-4M4 20v-4h4"/></svg></button>
     </div>
   </footer>
@@ -109,6 +133,8 @@ button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline
     <li><b>綠色虛線人形</b>＝人物最佳位置（三分法、視線留白、頭頂空間）</li>
     <li>箭頭與文字告訴你鏡頭該往哪移、要靠近或後退、避免切到關節</li>
     <li>偵測逆光、陰陽臉、頂光、過曝、太暗與色溫，並給出改善方法</li>
+    <li><b>風景模式</b>：抓地平線歪斜與位置、找出主體放上三分點，並判斷天空過曝、亮差、黃金時段光線</li>
+    <li><b>美肌美顏</b>：磨皮、美白、紅潤、大眼、瘦臉，即時預覽，拍照與照片分析都能套用</li>
     <li>水平儀；構圖與光線都對時快門變綠，可開「自動快門」</li>
   </ul>
   <div id="msg"></div>
@@ -126,22 +152,29 @@ button:focus-visible,label.btn:focus-within{outline:2px solid var(--acc);outline
 {
 const LIB = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 const $ = s => document.querySelector(s);
-const video = $('#video'), still = $('#still'), ov = $('#ov'), frame = $('#frame'), stage = $('#stage'), badge = $('#badge');
+const video = $('#video'), still = $('#still'), ov = $('#ov'), fx = $('#fx'), frame = $('#frame'), stage = $('#stage'), badge = $('#badge');
 const ctx = ov.getContext('2d');
 const samp = document.createElement('canvas'), sctx = samp.getContext('2d', { willReadFrequently: true });
-const S = { mode: 'auto', facing: 'environment', stream: null, src: 'video', pose: null, lm: null, light: null, roll: null, auto: false, goodSince: 0, lastShot: 0, frameN: 0, comp: null };
+const scn = document.createElement('canvas'), scx = scn.getContext('2d', { willReadFrequently: true });
+const S = { mode: 'auto', facing: 'environment', stream: null, src: 'video', pose: null, lm: null, light: null, roll: null, auto: false, goodSince: 0, lastShot: 0, frameN: 0, comp: null, scene: null,
+  face: null, faceMode: null, faceLoading: false, faceFail: false, fg: null };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------- 模型 ---------- */
-let vision = null;
+let vision = null, fileset = null;
+async function getVision() {
+  if (!vision) vision = await import(LIB + "/vision_bundle.mjs");
+  if (!fileset) fileset = await vision.FilesetResolver.forVisionTasks(LIB + "/wasm");
+  return [vision, fileset];
+}
 async function initPose() {
   try {
-    vision = await import(LIB + "/vision_bundle.mjs");
-    const fs = await vision.FilesetResolver.forVisionTasks(LIB + "/wasm");
+    const [V, fs] = await getVision();
     const opts = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: .5, minPosePresenceConfidence: .5, minTrackingConfidence: .5 });
-    try { S.pose = await vision.PoseLandmarker.createFromOptions(fs, opts('GPU')); }
-    catch (e) { S.pose = await vision.PoseLandmarker.createFromOptions(fs, opts('CPU')); }
+    try { S.pose = await V.PoseLandmarker.createFromOptions(fs, opts('GPU')); }
+    catch (e) { S.pose = await V.PoseLandmarker.createFromOptions(fs, opts('CPU')); }
     S.mode_running = 'VIDEO';
     badge.hidden = true;
     if (S.src === 'image') analyzeStill();
@@ -151,6 +184,20 @@ async function initPose() {
   }
 }
 async function setRunning(m) { if (S.pose && S.mode_running !== m) { await S.pose.setOptions({ runningMode: m }); S.mode_running = m; } }
+async function initFace() {
+  if (S.face || S.faceLoading || S.faceFail) return;
+  S.faceLoading = true; beautyNote();
+  try {
+    const [V, fs] = await getVision();
+    const opts = d => ({ baseOptions: { modelAssetPath: FACE_MODEL, delegate: d }, runningMode: 'VIDEO', numFaces: 1, minFaceDetectionConfidence: .5, minTrackingConfidence: .5 });
+    try { S.face = await V.FaceLandmarker.createFromOptions(fs, opts('GPU')); }
+    catch (e) { S.face = await V.FaceLandmarker.createFromOptions(fs, opts('CPU')); }
+    S.faceMode = 'VIDEO';
+    if (S.src === 'image') await detectStillFace();
+  } catch (e) { S.faceFail = true; console.error(e); }
+  S.faceLoading = false; beautyNote();
+}
+async function setFaceRunning(m) { if (S.face && S.faceMode !== m) { await S.face.setOptions({ runningMode: m }); S.faceMode = m; } }
 
 /* ---------- 相機 ---------- */
 function stopCam() { if (S.stream) { S.stream.getTracks().forEach(t => t.stop()); S.stream = null; } }
@@ -158,12 +205,13 @@ async function startCam() {
   stopCam();
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('nohttps');
   const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.facing, width: { ideal: 1920 }, height: { ideal: 1440 } } });
-  S.stream = s; S.src = 'video'; S.lm = null;
+  S.stream = s; S.src = 'video'; S.lm = null; S.scene = null; S.fg = null;
   video.srcObject = s; video.hidden = false; still.hidden = true;
   video.classList.toggle('mirror', S.facing === 'user');
   await video.play();
   await setRunning('VIDEO');
-  layout();
+  await setFaceRunning('VIDEO');
+  layout(); syncFxView();
 }
 const mirrored = () => S.src === 'video' && S.facing === 'user';
 function mediaSize() { return S.src === 'video' ? [video.videoWidth, video.videoHeight] : [still.naturalWidth, still.naturalHeight]; }
@@ -174,6 +222,7 @@ function layout() {
   const cw = Math.round(w * k), ch = Math.round(h * k), d = devicePixelRatio || 1;
   frame.style.width = cw + 'px'; frame.style.height = ch + 'px';
   ov.width = cw * d; ov.height = ch * d;
+  if (S.src === 'image' && B.on) renderStill();
 }
 addEventListener('resize', layout);
 video.addEventListener('resize', layout);
@@ -192,13 +241,17 @@ async function enableMotion() {
 }
 
 /* ---------- 偵測迴圈 ---------- */
-let lastT = 0;
+let lastT = 0, faceN = 0;
 function loop(t) {
   requestAnimationFrame(loop);
   if (S.src !== 'video' || video.readyState < 2) return;
+  if (B.on) renderPreview();
   if (t - lastT < 70) return; lastT = t;
+  if (B.on && S.face && S.faceMode === 'VIDEO' && faceN++ % 2 === 0) {
+    try { setFaceGeom(S.face.detectForVideo(video, performance.now()).faceLandmarks?.[0], video.videoWidth / video.videoHeight, true); } catch (e) { }
+  }
   let raw = null;
-  if (S.pose && S.mode_running === 'VIDEO') { try { raw = S.pose.detectForVideo(video, performance.now()).landmarks?.[0]; } catch (e) { } }
+  if (S.pose && S.mode !== 'land' && S.mode_running === 'VIDEO') { try { raw = S.pose.detectForVideo(video, performance.now()).landmarks?.[0]; } catch (e) { } }
   process(raw, video, true);
 }
 
@@ -211,9 +264,18 @@ function process(raw, el, smooth) {
   }
   if (smooth && lm && S.lm) lm = lm.map((p, i) => ({ x: p.x * .55 + S.lm[i].x * .45, y: p.y * .55 + S.lm[i].y * .45, v: p.v }));
   S.lm = lm;
-  const sub = lm ? subject(lm, w / h) : null;
-  if (!smooth || S.frameN++ % 3 === 0) S.light = analyzeLight(el, sub, w, h);
-  S.comp = composition(sub);
+  const sub = lm && S.mode !== 'land' ? subject(lm, w / h) : null;
+  const tick = !smooth || S.frameN++ % 3 === 0;
+  // 風景：手動選「風景」，或自動模式下畫面沒有人
+  if (S.mode === 'land' || (S.mode === 'auto' && !sub)) {
+    if (tick || !S.scene) S.scene = analyzeScene(el, w, h, smooth ? S.scene : null) || S.scene;
+    if (!S.scene) return;
+    S.comp = S.scene.comp; S.light = S.scene.light;
+  } else {
+    S.scene = null;
+    if (tick) S.light = analyzeLight(el, sub, w, h);
+    S.comp = composition(sub);
+  }
   draw(sub, S.comp, S.light);
   report(S.comp, S.light);
 }
@@ -307,7 +369,157 @@ function composition(s) {
   return { found: true, want, cur, tgt, score, tips: all, level, shotName: { full: '全身', half: '半身', close: '特寫' }[want] };
 }
 
-/* ---------- 光線分析 ---------- */
+/* ---------- 風景分析：地平線、主體、光線 ---------- */
+function analyzeScene(el, w, h, prev) {
+  const W = 128, H = clamp(Math.round(128 * h / w), 32, 256), n = W * H;
+  scn.width = W; scn.height = H;
+  scx.save();
+  if (mirrored()) { scx.translate(W, 0); scx.scale(-1, 1); }
+  try { scx.drawImage(el, 0, 0, W, H); } catch (e) { scx.restore(); return null; }
+  scx.restore();
+  const d = scx.getImageData(0, 0, W, H).data;
+  const L = new Float32Array(n), Sa = new Float32Array(n), E = new Float32Array(n);
+  let sum = 0, sq = 0, rs = 0, gs = 0, bs = 0, ssum = 0;
+  for (let i = 0; i < n; i++) {
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], l = .299 * r + .587 * g + .114 * b;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    L[i] = l; Sa[i] = mx ? (mx - mn) / mx : 0;
+    sum += l; sq += l * l; rs += r; gs += g; bs += b; ssum += Sa[i];
+  }
+  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) { const i = y * W + x; E[i] = Math.abs(L[i] - L[i + 1]) + Math.abs(L[i] - L[i + W]); }
+  const mean = sum / n, sd = Math.sqrt(Math.max(0, sq / n - mean * mean)), rb = (rs + 1) / (bs + 1), satM = ssum / n;
+
+  // 地平線：分 8 條直帶，各找亮度落差最大的橫線，再擬合直線
+  const K = 8, pts = [], prof = new Float32Array(H);
+  for (let k = 0; k < K; k++) {
+    const x0 = Math.floor(k * W / K), x1 = Math.floor((k + 1) * W / K);
+    for (let y = 0; y < H; y++) { let s = 0; for (let x = x0; x < x1; x++) s += L[y * W + x]; prof[y] = s / (x1 - x0); }
+    let best = 0, by = -1;
+    for (let y = Math.max(4, Math.round(H * .06)); y < Math.min(H - 4, Math.round(H * .94)); y++) {
+      let a = 0, b = 0; for (let j = 1; j <= 4; j++) { a += prof[y - j]; b += prof[y + j]; }
+      const g = (a - b) / 4, sc = g > 0 ? g : -g * .5; // 天空通常比地面亮
+      if (sc > best) { best = sc; by = y; }
+    }
+    if (by >= 0) pts.push({ x: (x0 + x1) / 2 / W, y: (by + .5) / H, s: best });
+  }
+  let hz = null;
+  const strong = pts.filter(p => p.s > 9);
+  if (strong.length >= 4) {
+    const ys = strong.map(p => p.y).sort((a, b) => a - b), med = ys[ys.length >> 1];
+    const P = strong.filter(p => Math.abs(p.y - med) < .1);
+    if (P.length >= 4) {
+      let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+      for (const p of P) { sw += p.s; sx += p.s * p.x; sy += p.s * p.y; sxx += p.s * p.x * p.x; sxy += p.s * p.x * p.y; }
+      const den = sw * sxx - sx * sx, b = den > 1e-9 ? (sw * sxy - sx * sy) / den : 0, a = (sy - b * sx) / sw;
+      const res = P.reduce((m, p) => m + Math.abs(p.y - (a + b * p.x)), 0) / P.length;
+      const ang = Math.atan(b * H / W) * 180 / Math.PI;
+      if (res < .03 && Math.abs(ang) < 20) hz = { a, b };
+    }
+  }
+  const hzMiss = hz ? 0 : (prev?.hzMiss || 0) + 1;
+  if (hz && prev?.hz) hz = { a: prev.hz.a * .6 + hz.a * .4, b: prev.hz.b * .6 + hz.b * .4 };
+  else if (!hz && prev?.hz && hzMiss < 4) hz = prev.hz;
+  if (hz) { hz.y = hz.a + hz.b * .5; hz.ang = Math.atan(hz.b * H / W) * 180 / Math.PI; }
+
+  // 天空 / 地面 / 前景 統計
+  const mk = () => ({ s: 0, q: 0, n: 0, c: 0, sat: 0, e: 0, r: 0, b: 0 });
+  const up = mk(), dn = mk(), fgR = mk();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, l = L[i], ny = (y + .5) / H;
+    const hy = hz ? hz.a + hz.b * (x + .5) / W : .5;
+    for (const R of [ny < hy ? up : dn, ...(ny > .75 ? [fgR] : [])]) { R.s += l; R.q += l * l; R.n++; if (l > 248) R.c++; R.sat += Sa[i]; R.e += E[i]; R.r += d[i * 4]; R.b += d[i * 4 + 2]; }
+  }
+  const fin = R => R.n ? { m: R.s / R.n, sd: Math.sqrt(Math.max(0, R.q / R.n - (R.s / R.n) ** 2)), clip: R.c / R.n, sat: R.sat / R.n, e: R.e / R.n, frac: R.n / n, rb: (R.r + 1) / (R.b + 1) } : null;
+  const sky = fin(up), gnd = fin(dn), fg = fin(fgR);
+
+  // 視覺主體：與整體色彩差異大、細節多的區塊
+  // 中央-周圍對比：每格與周圍 5×5 區域的色差，加上比一般更多的細節
+  const GX = 12, GY = 9, cells = [];
+  for (let cy = 0; cy < GY; cy++) for (let cx = 0; cx < GX; cx++) {
+    const x0 = Math.floor(cx * W / GX), x1 = Math.floor((cx + 1) * W / GX), y0 = Math.floor(cy * H / GY), y1 = Math.floor((cy + 1) * H / GY);
+    let r = 0, g = 0, b = 0, e = 0, m = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * W + x; r += d[i * 4]; g += d[i * 4 + 1]; b += d[i * 4 + 2]; e += E[i]; m++; }
+    m = Math.max(m, 1);
+    cells.push({ cx, cy, x: (cx + .5) / GX, y: (cy + .5) / GY, r: r / m, g: g / m, b: b / m, e: e / m });
+  }
+  const eMed = cells.map(c => c.e).sort((a, b) => a - b)[cells.length >> 1];
+  // 取與 8 鄰格色差的「第 2 小」：地平線、天際等長條狀邊界左右鄰格相似會被排除；1~2 格大的獨立物體則突出
+  for (const c of cells) {
+    const ds = [];
+    for (const o of cells) if (o !== c && Math.abs(o.cx - c.cx) <= 1 && Math.abs(o.cy - c.cy) <= 1) ds.push(Math.hypot(c.r - o.r, c.g - o.g, c.b - o.b));
+    ds.sort((a, b) => a - b);
+    c.sal = (ds[1] ?? 0) + Math.max(0, c.e - eMed) * .5;
+    if (c.cx === 0 || c.cx === GX - 1 || c.cy === 0 || c.cy === GY - 1) c.sal *= .7;
+  }
+  // 3×3 平滑後取最高：成群的高對比區（物體）勝過單一雜訊格
+  for (const c of cells) { let s = 0; for (const o of cells) if (Math.abs(o.cx - c.cx) <= 1 && Math.abs(o.cy - c.cy) <= 1) s += o.sal * (o === c ? 2 : 1); c.sm = s / 10; }
+  const mx = Math.max(...cells.map(c => c.sm)), ms = cells.reduce((s, c) => s + c.sm, 0) / cells.length;
+  let focal = null;
+  if (mx > ms * 1.8 && mx > 10) {
+    const top = cells.find(c => c.sm === mx);
+    let sx = 0, sy = 0, sw = 0;
+    for (const c of cells) if (Math.abs(c.cx - top.cx) <= 1 && Math.abs(c.cy - top.cy) <= 1 && c.sm > mx * .6) { const wt = c.sm - mx * .6 + 1e-3; sx += c.x * wt; sy += c.y * wt; sw += wt; }
+    focal = { x: sx / sw, y: sy / sw };
+    if (prev?.focal && Math.hypot(focal.x - prev.focal.x, focal.y - prev.focal.y) < .18) focal = { x: prev.focal.x * .6 + focal.x * .4, y: prev.focal.y * .6 + focal.y * .4 };
+  }
+
+  /* 構圖建議 */
+  const mv = [], warn = [], tips = [];
+  let pen = 0, tgtY = null, tgtF = null;
+  if (hz) {
+    const t = hz.ang;
+    if (Math.abs(t) > 1.2) { warn.push(`地平線歪 ${Math.abs(t).toFixed(1)}°：畫面${t > 0 ? '右' : '左'}邊偏低，手機${t > 0 ? '順' : '逆'}時針微轉`); pen += Math.min(40, Math.abs(t) * 8); }
+    const interest = R => R ? R.e * 1.5 + R.sat * 60 * (R.clip > .3 ? .5 : 1) : 0;
+    const skyRich = interest(sky) > interest(gnd);
+    if (hz.y > .4 && hz.y < .6) {
+      tgtY = skyRich ? 2 / 3 : 1 / 3;
+      mv.push(tgtY > hz.y ? '鏡頭往上 ↑ 地平線放下 1/3（天空較精彩）' : '鏡頭往下 ↓ 地平線放上 1/3（地景較豐富）');
+      pen += 25;
+    } else {
+      const near = Math.abs(hz.y - 1 / 3) < Math.abs(hz.y - 2 / 3) ? 1 / 3 : 2 / 3;
+      if (Math.abs(hz.y - near) > .07 && hz.y > .15 && hz.y < .85) { tgtY = near; mv.push(near > hz.y ? '鏡頭往上一點 ↑ 讓地平線對齊三分線' : '鏡頭往下一點 ↓ 讓地平線對齊三分線'); pen += Math.abs(hz.y - near) * 150; }
+      else if (Math.abs(hz.y - near) <= .07) tips.push('地平線在三分線上 ✓');
+    }
+  }
+  if (focal) {
+    const pts3 = [[1 / 3, 1 / 3], [2 / 3, 1 / 3], [1 / 3, 2 / 3], [2 / 3, 2 / 3]];
+    let bt = pts3[0], bd = 9;
+    for (const p of pts3) { const dd = Math.hypot(p[0] - focal.x, p[1] - focal.y); if (dd < bd) { bd = dd; bt = p; } }
+    if (bd > .08) {
+      tgtF = { x: bt[0], y: bt[1] };
+      const dx = tgtF.x - focal.x, dy = tgtF.y - focal.y;
+      if (Math.abs(dx) > .06) mv.push(dx > 0 ? '← 鏡頭往左，把主體放到三分點' : '鏡頭往右 →，把主體放到三分點');
+      if (!hz && Math.abs(dy) > .06) mv.push(dy > 0 ? '鏡頭往上 ↑' : '鏡頭往下 ↓');
+      pen += bd * 120;
+    } else if (bd <= .08) tips.push('主體在三分點上 ✓');
+  } else if (!hz) tips.push('找一個明確主體（樹、建築、人、船）放在三分點上');
+  if (hz && fg && fg.e < 3.5 && hz.y < .7) tips.push('前景空曠：蹲低一點，帶入石頭、花草或小路當前景和引導線');
+  const score = Math.round(clamp(100 - pen - warn.length * 10, 0, 100));
+  const level = score >= 78 && !warn.length ? 'ok' : score >= 50 ? 'mid' : 'bad';
+  const all = [...warn, ...mv, ...tips];
+  if (!all.length) all.push('風景構圖很好 ✓');
+  const comp = { found: true, scene: true, want: 'land', shotName: '風景', score, tips: all, level, hz, focal, tgtY, tgtF };
+
+  /* 風景光線 */
+  const I = [];
+  let golden = false;
+  if (mean < 45) I.push({ s: 3, t: '光線不足：手要拿穩或用腳架，開夜間模式' });
+  if (sky && sky.frac > .08 && sky.clip > .25) I.push({ s: 2, t: '天空過曝：點一下天空測光、調低曝光，或開 HDR' });
+  else if (!hz && (L.filter(v => v > 248).length / n) > .3) I.push({ s: 2, t: '畫面大片過曝：避開強光或調低曝光' });
+  if (sky && gnd && sky.frac > .08 && gnd.frac > .08 && sky.m - gnd.m > 85 && gnd.m < 90) I.push({ s: 2, t: '天空與地面亮差太大：開 HDR，或在日出後、日落前光線柔和時拍' });
+  if (sd < 28 && mean > 80) I.push({ s: 1, t: '畫面灰濛、對比低：試著順光拍（太陽在你背後），或後製提高對比' });
+  if (mean > 175 && satM < .18) I.push({ s: 1, t: '正午光線平淡：清晨或傍晚的斜光更有層次與色彩' });
+  if (rb > 1.25 && mean > 50 && mean < 175 && satM > .2) golden = true;
+  else if ((gnd && gnd.frac > .2 ? gnd.rb : rb) < .8 && mean > 40) I.push({ s: 1, t: '色調偏藍（陰天或藍調時刻）：氛圍冷靜，想要暖一點可調白平衡' });
+  I.sort((a, b) => b.s - a.s);
+  const worst = I.length ? I[0].s : 0;
+  const light = { issues: I, level: worst >= 3 ? 'bad' : worst === 2 ? 'mid' : 'ok', score: worst >= 3 ? 25 : worst === 2 ? 60 : worst === 1 ? 88 : 100 };
+  light.text = I.length ? I.slice(0, 2).map(x => x.t).join('；') : golden ? '暖色黃金時段光線，非常適合拍風景 ✓' : '亮度與對比都不錯 ✓';
+  if (golden && I.length && worst < 2) light.text += '；暖色光很漂亮 ✓';
+  return { hz, hzMiss, focal, sky, gnd, comp, light };
+}
+
+/* ---------- 光線分析（人像） ---------- */
 function analyzeLight(el, s, w, h) {
   const W = 96, H = Math.max(1, Math.round(96 * h / w));
   samp.width = W; samp.height = H;
@@ -384,6 +596,7 @@ function draw(s, c, light) {
     ctx.restore();
     if (!ok) label(W / 2, H / 2 + 22, `傾斜 ${Math.abs(a).toFixed(0)}°`, '#ffd23f');
   }
+  if (c?.scene) { drawScene(c, W, H); return; }
   if (!s) return;
   const P = p => [p.x * W, p.y * H];
   // 骨架
@@ -409,13 +622,7 @@ function draw(s, c, light) {
   ctx.quadraticCurveTo(hx + sw * .5, shY, hx + sw * .5, shY + hh * .3); ctx.lineTo(hx + sw * .5, bodyBot);
   ctx.stroke(); ctx.restore();
   // 箭頭：人物目前位置 → 目標
-  const dist = Math.hypot(off.x, off.y);
-  if (dist > Math.min(W, H) * .045) {
-    const x0 = c.cur.x * W, y0 = c.cur.y * H, x1 = c.tgt.x * W, y1 = c.tgt.y * H, a = Math.atan2(y1 - y0, x1 - x0);
-    ctx.strokeStyle = '#ffd23f'; ctx.fillStyle = '#ffd23f'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * 14, y1 - Math.sin(a) * 14); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - 20 * Math.cos(a - .45), y1 - 20 * Math.sin(a - .45)); ctx.lineTo(x1 - 20 * Math.cos(a + .45), y1 - 20 * Math.sin(a + .45)); ctx.fill();
-  }
+  if (Math.hypot(off.x, off.y) > Math.min(W, H) * .045) arrow(c.cur.x * W, c.cur.y * H, c.tgt.x * W, c.tgt.y * H);
   label(hx, Math.max(14, hy - hh * .75), c.level === 'ok' ? '就是這裡' : '人物放這裡', col);
   // 光源方向
   if (light && light.dir && light.face != null) {
@@ -423,6 +630,41 @@ function draw(s, c, light) {
     if (light.dir === 'left' || light.dir === 'right') sun(light.dir === 'left' ? 26 : W - 26, clamp(y, 30, H - 30), sz, light.soft ? '柔光' : '光源');
     else if (light.dir === 'back') sun(clamp(hx, 40, W - 40), 34, sz, '逆光');
   }
+}
+function drawScene(c, W, H) {
+  const h = c.hz;
+  if (h) {
+    const ok = Math.abs(h.ang) <= 1.2 && c.tgtY == null;
+    const col = ok ? '#34c759' : '#ffd23f';
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 4;
+    ctx.beginPath(); ctx.moveTo(0, h.a * H); ctx.lineTo(W, (h.a + h.b) * H); ctx.stroke(); ctx.restore();
+    label(48, (h.a + h.b * 48 / W) * H - 16, '地平線', col);
+    if (c.tgtY != null) {
+      ctx.save(); ctx.setLineDash([9, 7]); ctx.strokeStyle = '#34c759'; ctx.lineWidth = 3; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 4;
+      ctx.beginPath(); ctx.moveTo(0, c.tgtY * H); ctx.lineTo(W, c.tgtY * H); ctx.stroke(); ctx.restore();
+      const ax = W * .86, ay = (h.a + h.b * .86) * H;
+      arrow(ax, ay, ax, c.tgtY * H);
+      label(W * .62, c.tgtY * H + (c.tgtY > h.y ? 18 : -18), '地平線移到這', '#34c759');
+    }
+  }
+  if (c.focal) {
+    const fx = c.focal.x * W, fy = c.focal.y * H, r = Math.min(W, H) * .075;
+    const col = c.tgtF ? '#ffd23f' : '#34c759';
+    ctx.save(); ctx.setLineDash([6, 6]); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 4;
+    ctx.beginPath(); ctx.arc(fx, fy, r, 0, 7); ctx.stroke(); ctx.restore();
+    label(fx, Math.max(14, fy - r - 14), '主體', col);
+    if (c.tgtF) {
+      const tx = c.tgtF.x * W, ty = c.tgtF.y * H;
+      ctx.save(); ctx.strokeStyle = '#34c759'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(tx, ty, 11, 0, 7); ctx.stroke(); ctx.restore();
+      arrow(fx, fy, tx, ty);
+    }
+  }
+}
+function arrow(x0, y0, x1, y1) {
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  ctx.strokeStyle = '#ffd23f'; ctx.fillStyle = '#ffd23f'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * 14, y1 - Math.sin(a) * 14); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - 20 * Math.cos(a - .45), y1 - 20 * Math.sin(a - .45)); ctx.lineTo(x1 - 20 * Math.cos(a + .45), y1 - 20 * Math.sin(a + .45)); ctx.fill();
 }
 function label(x, y, t, col) {
   ctx.font = '600 13px -apple-system,"PingFang TC",sans-serif';
@@ -437,6 +679,162 @@ function sun(x, y, r, t) {
   ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.moveTo(x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8); ctx.lineTo(x + Math.cos(a) * r * 1.15, y + Math.sin(a) * r * 1.15); } ctx.stroke();
   ctx.restore(); label(x, y + r + 16, t, '#ffd23f');
 }
+
+/* ---------- 美肌美顏（WebGL） ---------- */
+const BDEF = { smooth: 55, white: 30, rosy: 20, eye: 20, slim: 20 };
+const B = Object.assign({ on: false }, BDEF);
+try { Object.assign(B, JSON.parse(localStorage.getItem('cc-beauty') || '{}')); } catch (e) { }
+const saveB = () => { try { localStorage.setItem('cc-beauty', JSON.stringify(B)); } catch (e) { } };
+let gl = null, glProg = null, glTex = null, U = {}, glFail = false;
+const VS = `attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
+const FS = `precision highp float;
+varying vec2 v;
+uniform sampler2D T;
+uniform vec2 R;uniform float ar,sm,wh,ro,ey,sl,hf,rad;
+uniform vec3 eL,eR;uniform vec4 fc;
+float skin(vec3 c){
+  float y=dot(c,vec3(.299,.587,.114));
+  float cb=.5-.168736*c.r-.331264*c.g+.5*c.b;
+  float cr=.5+.5*c.r-.418688*c.g-.081312*c.b;
+  return smoothstep(.28,.31,cb)*(1.-smoothstep(.50,.53,cb))*smoothstep(.50,.53,cr)*(1.-smoothstep(.68,.71,cr))*smoothstep(.1,.22,y);
+}
+vec2 bulge(vec2 p,vec3 e){
+  vec2 d=p-e.xy;d.x*=ar;float r=length(d)/e.z;
+  if(r>=1.)return p;
+  d*=1.-ey*.32*(1.-smoothstep(0.,1.,r));
+  d.x/=ar;return e.xy+d;
+}
+vec2 slim(vec2 p){
+  vec2 q=(p-fc.xy)/fc.zw;float ax=abs(q.x);
+  float w=smoothstep(.3,.9,ax)*(1.-smoothstep(1.1,1.6,ax))*smoothstep(-.4,.1,q.y)*(1.-smoothstep(.9,1.3,q.y));
+  p.x+=(p.x-fc.x)*sl*.14*w;return p;
+}
+void main(){
+  vec2 p=v;
+  if(hf>.5){p=bulge(p,eL);p=bulge(p,eR);if(sl>0.)p=slim(p);}
+  vec3 c=texture2D(T,p).rgb;
+  float m=skin(c);
+  if(sm>0.&&m>.01){
+    vec2 px=rad/R;vec3 acc=c;float ws=1.;
+    for(int i=0;i<16;i++){
+      float fi=float(i);
+      float a=fi*.785398+(i>=8?.392699:0.);
+      float rr=i<8?1.:2.;
+      vec3 s=texture2D(T,p+vec2(cos(a),sin(a))*px*rr).rgb;
+      vec3 dd=s-c;float w=exp(-dot(dd,dd)*110.)*(i<8?1.:.7);
+      acc+=s*w;ws+=w;
+    }
+    c=mix(c,acc/ws,m*sm*.92);
+  }
+  vec3 br=1.-(1.-c)*(1.-c);
+  c=mix(c,br,wh*(.1+.3*m));
+  c+=ro*m*vec3(.055,-.008,.0);
+  gl_FragColor=vec4(clamp(c,0.,1.),1.);
+}`;
+function initGL() {
+  if (gl) return true; if (glFail) return false;
+  try {
+    gl = fx.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false });
+    if (!gl) throw new Error('no webgl');
+    const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    glProg = gl.createProgram(); gl.attachShader(glProg, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(glProg, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(glProg);
+    if (!gl.getProgramParameter(glProg, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(glProg));
+    gl.useProgram(glProg);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(glProg, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    glTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, glTex);
+    for (const [k, val] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, val);
+    for (const n of ['T', 'R', 'ar', 'sm', 'wh', 'ro', 'ey', 'sl', 'hf', 'rad', 'eL', 'eR', 'fc']) U[n] = gl.getUniformLocation(glProg, n);
+    return true;
+  } catch (e) { console.error(e); gl = null; glFail = true; beautyNote(); return false; }
+}
+// 由臉部 478 點算出眼睛、臉型（座標為原始未鏡像影像，0~1）
+function setFaceGeom(f, ar, smooth) {
+  if (!f || f.length < 474) { S.fg = null; beautyNote(); return; }
+  const P = i => f[i], dist = (a, b) => Math.hypot((P(a).x - P(b).x) * ar, P(a).y - P(b).y);
+  const g = {
+    eL: [P(468).x, P(468).y, dist(33, 133) * 1.05], eR: [P(473).x, P(473).y, dist(362, 263) * 1.05],
+    fc: [(P(234).x + P(454).x) / 2, (P(10).y + P(152).y) / 2, Math.abs(P(454).x - P(234).x) / 2, Math.abs(P(152).y - P(10).y) / 2],
+  };
+  if (smooth && S.fg) for (const k of ['eL', 'eR', 'fc']) g[k] = g[k].map((v, i) => S.fg[k][i] * .5 + v * .5);
+  const had = !!S.fg; S.fg = g; if (!had) beautyNote();
+}
+function renderFx(src, w, h, ow, oh) {
+  if (!initGL()) return false;
+  if (fx.width !== ow || fx.height !== oh) { fx.width = ow; fx.height = oh; }
+  gl.viewport(0, 0, ow, oh);
+  gl.bindTexture(gl.TEXTURE_2D, glTex);
+  try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src); } catch (e) { return false; }
+  const g = S.fg;
+  gl.uniform1i(U.T, 0); gl.uniform2f(U.R, ow, oh); gl.uniform1f(U.ar, w / h);
+  gl.uniform1f(U.sm, B.smooth / 100); gl.uniform1f(U.wh, B.white / 100); gl.uniform1f(U.ro, B.rosy / 100);
+  gl.uniform1f(U.ey, B.eye / 100); gl.uniform1f(U.sl, B.slim / 100); gl.uniform1f(U.hf, g ? 1 : 0);
+  const rad = g ? g.fc[2] * 2 * ow * .035 : oh * .008;
+  gl.uniform1f(U.rad, clamp(rad, 1.5, 16));
+  gl.uniform3fv(U.eL, g ? g.eL : [0, 0, 1e-3]); gl.uniform3fv(U.eR, g ? g.eR : [0, 0, 1e-3]);
+  gl.uniform4fv(U.fc, g ? g.fc : [.5, .5, 1, 1]);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  return true;
+}
+function previewSize(w, h) {
+  const r = frame.getBoundingClientRect(), dp = devicePixelRatio || 1;
+  let ow = Math.min(w, Math.round(r.width * dp)), oh = Math.min(h, Math.round(r.height * dp));
+  const k = Math.min(1, 1280 / Math.max(ow, oh)); return [Math.max(1, Math.round(ow * k)), Math.max(1, Math.round(oh * k))];
+}
+function renderPreview() {
+  const [w, h] = mediaSize(); if (!w) return;
+  if (!renderFx(video, w, h, ...previewSize(w, h))) { syncFxView(); return; }
+}
+function renderStill() {
+  const [w, h] = mediaSize(); if (!w || !B.on) return;
+  renderFx(still, w, h, ...previewSize(w, h)); syncFxView();
+}
+async function detectStillFace() {
+  if (!S.face || S.src !== 'image' || !still.naturalWidth) return;
+  await setFaceRunning('IMAGE');
+  try { setFaceGeom(S.face.detect(still).faceLandmarks?.[0], still.naturalWidth / still.naturalHeight, false); } catch (e) { console.error(e); }
+  renderStill();
+}
+function syncFxView() {
+  const show = B.on && !glFail && !!gl;
+  fx.hidden = !show;
+  fx.classList.toggle('mirror', mirrored());
+  video.classList.toggle('under', show && S.src === 'video');
+  still.classList.toggle('under', show && S.src === 'image');
+}
+function beautyNote() {
+  const t = glFail ? '此瀏覽器不支援 WebGL，無法套用美顏' :
+    !B.on ? '開啟後即時預覽，拍照與輸出照片都會套用' :
+    S.faceLoading ? '載入臉部模型中…（磨皮、美白已套用）' :
+    S.faceFail ? '臉部模型載入失敗：大眼、瘦臉暫不可用' :
+    S.fg ? '已偵測到臉部 ✓' : '尚未偵測到臉：大眼、瘦臉需正臉入鏡';
+  $('#bNote').textContent = t;
+}
+function setBeauty(on) {
+  B.on = on; saveB();
+  $('#bty').setAttribute('aria-pressed', on);
+  $('#bOn').setAttribute('aria-pressed', on); $('#bOn').textContent = on ? '已開啟' : '已關閉';
+  $('#beauty').classList.toggle('off', !on);
+  if (on) { initGL(); initFace(); if (S.src === 'image') { detectStillFace(); renderStill(); } }
+  syncFxView(); beautyNote();
+}
+function syncSliders() {
+  document.querySelectorAll('#beauty input[type=range]').forEach(r => { r.value = B[r.dataset.k]; r.nextElementSibling.textContent = B[r.dataset.k]; });
+}
+document.querySelectorAll('#beauty input[type=range]').forEach(r => r.oninput = () => {
+  B[r.dataset.k] = +r.value; r.nextElementSibling.textContent = r.value; saveB();
+  if (!B.on) setBeauty(true);
+  if (S.src === 'image') renderStill();
+});
+$('#bty').onclick = () => {
+  const p = $('#beauty');
+  if (p.hidden) { p.hidden = false; if (!B.on) setBeauty(true); }
+  else p.hidden = true;
+};
+$('#bOn').onclick = () => setBeauty(!B.on);
+$('#bReset').onclick = () => { Object.assign(B, BDEF); saveB(); syncSliders(); if (S.src === 'image') renderStill(); };
+$('#bClose').onclick = () => { $('#beauty').hidden = true; };
+syncSliders(); setBeauty(B.on);
 
 /* ---------- 文字提示與快門 ---------- */
 function report(c, l) {
@@ -453,18 +851,22 @@ function report(c, l) {
   }
 }
 
-/* ---------- 拍照 ---------- */
+/* ---------- 拍照 / 輸出 ---------- */
 let shotBlob = null;
 function capture() {
-  if (S.src !== 'video' || !video.videoWidth) return;
-  const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
-  const x = c.getContext('2d'); if (mirrored()) { x.translate(c.width, 0); x.scale(-1, 1); }
-  x.drawImage(video, 0, 0);
+  const el = S.src === 'video' ? video : still;
+  const [w0, h0] = mediaSize(); if (!w0) return;
+  const k = Math.min(1, 4096 / Math.max(w0, h0)), w = Math.round(w0 * k), h = Math.round(h0 * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); if (mirrored()) { x.translate(w, 0); x.scale(-1, 1); }
+  if (B.on && renderFx(el, w0, h0, w, h)) x.drawImage(fx, 0, 0, w, h);
+  else x.drawImage(el, 0, 0, w, h);
+  if (B.on && S.src === 'image') renderStill();
   c.toBlob(b => { shotBlob = b; $('#shot').src = URL.createObjectURL(b); $('#result').hidden = false; }, 'image/jpeg', .92);
   navigator.vibrate?.(30);
 }
-$('#shut').onclick = () => S.src === 'video' ? capture() : backToCam();
-$('#again').onclick = () => { $('#result').hidden = true; };
+$('#shut').onclick = () => capture();
+$('#again').onclick = () => { $('#result').hidden = true; if (S.src === 'image') backToCam(); };
 $('#save').onclick = async () => {
   if (!shotBlob) return;
   const f = new File([shotBlob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
@@ -475,21 +877,29 @@ $('#save').onclick = async () => {
 /* ---------- 照片分析 ---------- */
 async function analyzeStill() {
   layout();
-  if (!S.pose) { $('#gComp span').textContent = '等待模型載入…'; return; }
-  await setRunning('IMAGE');
-  let raw = null; try { raw = S.pose.detect(still).landmarks?.[0]; } catch (e) { console.error(e); }
-  S.lm = null; process(raw, still, false);
+  S.scene = null;
+  if (S.mode === 'land') { process(null, still, false); }
+  else if (!S.pose) { process(null, still, false); if (S.mode !== 'auto') $('#gComp span').textContent = '等待人物模型載入…'; }
+  else {
+    await setRunning('IMAGE');
+    let raw = null; try { raw = S.pose.detect(still).landmarks?.[0]; } catch (e) { console.error(e); }
+    S.lm = null; process(raw, still, false);
+  }
+  if (B.on) detectStillFace();
 }
 async function openPhoto(file) {
   if (!file) return;
-  stopCam(); S.src = 'image';
+  stopCam(); S.src = 'image'; S.fg = null;
   $('#intro').hidden = true;
   still.onload = analyzeStill; still.src = URL.createObjectURL(file);
   still.hidden = false; video.hidden = true; video.classList.remove('mirror');
-  $('#shut').setAttribute('aria-label', '回到相機');
+  $('#shut').setAttribute('aria-label', '輸出照片');
+  $('#again').textContent = '回到相機';
+  syncFxView();
 }
 async function backToCam() {
   $('#shut').setAttribute('aria-label', '拍照');
+  $('#again').textContent = '再拍一張';
   try { await startCam(); } catch (e) { $('#intro').hidden = false; showErr(e); }
 }
 $('#file').onchange = e => { openPhoto(e.target.files[0]); e.target.value = ''; };
@@ -497,11 +907,11 @@ $('#file2').onchange = e => { openPhoto(e.target.files[0]); e.target.value = '';
 
 /* ---------- 控制 ---------- */
 document.querySelectorAll('#top button').forEach(b => b.onclick = () => {
-  S.mode = b.dataset.mode;
+  S.mode = b.dataset.mode; S.scene = null;
   document.querySelectorAll('#top button').forEach(x => x.setAttribute('aria-pressed', x === b));
   if (S.src === 'image') analyzeStill();
 });
-$('#flip').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; try { await startCam(); } catch (e) { showErr(e); } };
+$('#flip').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; try { await startCam(); $('#intro').hidden = true; } catch (e) { showErr(e); } };
 $('#auto').onclick = () => { S.auto = !S.auto; $('#auto').setAttribute('aria-pressed', S.auto); S.goodSince = 0; };
 function showErr(e) {
   const m = e?.message === 'nohttps' ? '此網址無法使用相機：請用 https:// 網址在 Safari 開啟。' :
